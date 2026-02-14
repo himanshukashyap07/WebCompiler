@@ -24,3 +24,21 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@layer components {
+  .Resizer {
+    @apply bg-gray-600 opacity-40 transition-all duration-200;
+  }
+
+  .Resizer:hover {
+    @apply opacity-100 bg-gray-400;
+  }
+
+  .Resizer.vertical {
+    @apply w-3 -mx-1.5 cursor-col-resize;
+  }
+
+  .Resizer.horizontal {
+    @apply h-3 -my-1.5 cursor-row-resize;
+  }
+}

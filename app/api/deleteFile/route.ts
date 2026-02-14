@@ -1,10 +1,17 @@
 import dbConnect from "@/lib/dbConnect";
 import File from "@/models/File";
+import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
+import { authOption } from "../auth/[...nextauth]/option";
+import { isUser } from "@/utils/isUser";
 
 
 export async function DELETE(req: NextRequest) {
     await dbConnect();
+    const authenticatedUser = await isUser()
+    if (!authenticatedUser) {
+        return NextResponse.json({ error: "Unauthenticated user", success: false }, { status: 400 })
+    }
     try {
         const { searchParams } = new URL(req.url);
         const id = searchParams.get("id");

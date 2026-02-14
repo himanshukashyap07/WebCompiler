@@ -4,7 +4,8 @@ export interface IFile extends Document{
     name:string;
     type: "file" | "folder";
     content?: string;
-    children?: mongoose.Schema.Types.ObjectId;
+    childrens?: [mongoose.Schema.Types.ObjectId];
+    userId:mongoose.Schema.Types.ObjectId;
 }
 
 const fileSchema = new Schema<IFile>({
@@ -20,12 +21,17 @@ const fileSchema = new Schema<IFile>({
     content:{
         type:String 
     },
-    children:[
+    childrens:[
         {
             type:mongoose.Schema.Types.ObjectId,
             ref:"File"
         }
-    ]
+    ],
+    userId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"User",
+        required:true
+    }
 },{timestamps:true})
 
 const File = mongoose.models.File || mongoose.model("File",fileSchema)

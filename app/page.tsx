@@ -3,7 +3,8 @@
 import { language, languageMap } from "@/data/data";
 import Editor from "@monaco-editor/react";
 import axios from "axios";
-import { ChevronRight, CrossIcon, File, Folder, LoaderCircle, Moon, Play, Save, Sun, Trash } from "lucide-react";
+import { ChevronRight, File, Folder, LoaderCircle, Moon, Play, Save, Sun, Trash, User } from "lucide-react";
+import { getSession, signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { Pane, SplitPane } from "react-split-pane";
 import { toast } from "react-toastify";
@@ -28,9 +29,32 @@ export default function Home() {
     const [saveFileLoading, setSaveFileLoading] = useState(false)
     const [codeRunOutput, setCodeRunOutput] = useState("");
     const [codeRunError, setCodeRunError] = useState("");
-    const [showTerminal, setShowTerminal] = useState(false)
     const [isSmallScreen, setIsSmallScreen] = useState(false)
+    const [isHovered, setIsHovered] = useState(false);
 
+    const [user, setUser] = useState({
+        username: "",
+        email: "",
+        phone: ""
+    })
+
+    useEffect(() => {
+        async function getUser() {
+            const session = await getSession();
+            if (!session) {
+                toast("user is not authenticated")
+                return
+            }
+            const { user } = session
+            setUser({
+                username: user.username,
+                email: user.email,
+                phone: user.phone
+            })
+
+        }
+        getUser()
+    }, [])
 
     useEffect(() => {
         async function getFiles() {
@@ -163,7 +187,7 @@ export default function Home() {
     return (
         <div className="h-screen flex flex-col bg-linear-to-r from-slate-900 via-indigo-900 to-teal-900">
             {/* Top Bar */}
-            <div className="flex flex-col md:flex-row text-white justify-between items-center px-4 py-3 gap-3 border-b-2 border-teal-400">
+            <div className="flex text-white justify-between items-center px-4 py-3 gap-3 border-b-2 border-teal-400">
                 {/* Language Selector */}
                 <div className="flex flex-wrap justify-center md:justify-start gap-2">
                     <select
@@ -181,6 +205,27 @@ export default function Home() {
                                 </option>
                             ))}
                     </select>
+                </div>
+                <div
+                    className="relative inline-block"
+                    onMouseEnter={() => setIsHovered(true)}
+                    onMouseLeave={() => setIsHovered(false)}
+                >
+                    <User />
+
+                    {isHovered && (
+                        <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg p-4 z-50">
+                            <p className="font-semibold text-gray-800">Name: {user.username}</p>
+                            <p className="text-sm text-gray-500">{user.email}</p>
+                            <p className="text-sm text-gray-500">{user.phone}</p>
+                            <button
+                                onClick={()=>signOut()}
+                                className="mt-3 w-full py-2 text-white rounded-md bg-linear-to-r from-teal-400 via-blue-500 to-pink-500 hover:opacity-90 focus:outline-none"
+                            >
+                                Logout
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Action Buttons */}
@@ -258,7 +303,7 @@ export default function Home() {
                                     onChange={(e) => setFilename(e.target.value)}
                                 />
 
-                                <div className="mt-3 space-y-2 flex md:block">
+                                <div className="flex items-center md:mt-3 md:block">
                                     {files.map((item) => (
                                         <div
                                             key={item._id}
@@ -314,7 +359,7 @@ export default function Home() {
                                 </Pane>
                                 <Pane
                                     minSize={30}
-                                    defaultSize={isSmallScreen?120:230}
+                                    defaultSize={isSmallScreen ? 120 : 230}
                                     className="border-t-4 border-teal-500 bg-slate-900 text-teal-100 flex flex-col"
                                 >
                                     <div className="w-full h-10 inline-flex items-center gap-10 p-2 bg-slate-800">

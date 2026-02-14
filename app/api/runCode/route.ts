@@ -1,16 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { spawn } from "child_process"
 import fs from 'fs'
-
-
+import vm from "vm"
+import { isUser } from "@/utils/isUser";
+const blocked = ["fs", "child_process", "os", "process", "require", "import os", "import subprocess", "import sys", "open(", "__import__"];
 
 export async function POST(req: NextRequest): Promise<Response> {
+    const authenticatedUser = await isUser();
+    if (!authenticatedUser) {
+        return NextResponse.json({ error: "Unauthenticated User", success: false }, { status: 400 })
+        
+    }
     const { language, code } = await req.json();
     if (!language || !code) {
-        return NextResponse.json({message:"Language and Code is required",success:true},{status:400})
+        return NextResponse.json({ error: "Language and Code is required", success: false }, { status: 400 })
     }
+
     try {
-        let command,args;
+
+        if (blocked.some(k => code.includes(k))) {
+            return NextResponse.json({ error: "Restricted API Used", success: false }, { status: 400 })
+        }
+        const context = vm.createContext({ console });
+        vm.runInContext(code, context, {
+            timeout: 2000,
+        });
+        let command, args;
         switch (language) {
             case "javascript":
                 command = "node";
@@ -53,7 +68,7 @@ export async function POST(req: NextRequest): Promise<Response> {
                 break;
 
             default:
-                return NextResponse.json({message:"Unsupported Language",success:false},{status:400})
+                return NextResponse.json({ error: "Unsupported Language", success: false }, { status: 401 })
         }
         const [fileName] = args;
         fs.writeFileSync(fileName, code)
@@ -80,6 +95,6 @@ export async function POST(req: NextRequest): Promise<Response> {
         })
 
     } catch (error) {
-        return NextResponse.json({ message: "Internal server Error is running code", success: false }, { status: 500 })
+        return NextResponse.json({ error: "Internal server Error is running code", success: false }, { status: 500 })
     }
 }
